@@ -324,20 +324,20 @@
     ele: {
       label: "Ele", kcal: 2270, prot: 175, water: 12, start: 113, goal: 105,
       meals: [
-        { n: "Café da manhã", h: "~7h", d: "3 ovos mexidos + 2 fatias de pão integral + café (puro ou leite sem lactose) + 1 fruta", k: 450, p: 26 },
-        { n: "Almoço", h: "~12h", d: "4 c. sopa de arroz + 1 concha de feijão + 180 g de frango/carne magra + salada à vontade + 1 c. sopa de azeite", k: 700, p: 55 },
-        { n: "Lanche 1", h: "~15h", d: "Whey isolado (30 g) com água ou leite sem lactose + 1 fruta", k: 220, p: 27 },
-        { n: "Lanche 2", h: "~18h", d: "2 fatias de pão integral com frango desfiado, atum ou ovo", k: 300, p: 22 },
-        { n: "Jantar", h: "~20h", d: "150 g de proteína + legumes à vontade + 3 c. sopa de arroz ou 1 batata média", k: 600, p: 45 }
+        { n: "Café da manhã", h: "~7h", d: "Ovos mexidos — 3 unidades (150 g)  •  Pão integral — 2 fatias (50 g)  •  Café puro ou com leite sem lactose  •  Fruta — 1 unidade (~100 g)", k: 450, p: 26 },
+        { n: "Almoço", h: "~12h", d: "Arroz — 4 col. sopa (100 g)  •  Feijão — 1 concha (100 g)  •  Frango ou carne magra grelhada — 180 g crus (~140 g pronto)  •  Salada à vontade  •  Azeite — 1 col. sopa (13 ml)", k: 700, p: 55 },
+        { n: "Lanche 1", h: "~15h", d: "Whey isolado — 1 dose (30 g = 1 scoop ou 3 col. sopa rasas) com água ou leite sem lactose  •  Fruta — 1 unidade (~100 g)", k: 220, p: 27 },
+        { n: "Lanche 2", h: "~18h", d: "Pão integral — 2 fatias (50 g)  •  Recheio: frango desfiado (50 g = 2 col. sopa) OU meia lata de atum OU 1 ovo", k: 300, p: 22 },
+        { n: "Jantar", h: "~20h", d: "Proteína (carne/frango/peixe) — 150 g  •  Legumes refogados à vontade  •  Arroz — 3 col. sopa (75 g) OU batata — 1 unidade média (140 g)", k: 600, p: 45 }
       ]
     },
     ela: {
       label: "Ela", kcal: 1450, prot: 116, water: 8, start: 68, goal: 60,
       meals: [
-        { n: "Almoço", h: "~12h", d: "3 c. sopa de arroz + 1 concha de feijão + 130 g de frango/carne grelhada + salada à vontade + fio de azeite", k: 550, p: 40 },
-        { n: "Lanche 1", h: "~15h", d: "Whey isolado (30 g) com água ou leite sem lactose + 1 fruta", k: 220, p: 27 },
-        { n: "Lanche 2", h: "~18h", d: "1 fatia de pão integral + 1 ovo mexido ou pasta de frango", k: 200, p: 13 },
-        { n: "Jantar", h: "~20h", d: "120 g de proteína + legumes à vontade + 2 c. sopa de arroz ou meia batata", k: 480, p: 36 }
+        { n: "Almoço", h: "~12h", d: "Arroz — 3 col. sopa (75 g)  •  Feijão — 1 concha (100 g)  •  Frango ou carne grelhada — 130 g crus (~100 g pronto)  •  Salada à vontade  •  Azeite — 1 col. chá (5 ml)", k: 550, p: 40 },
+        { n: "Lanche 1", h: "~15h", d: "Whey isolado — 1 dose (30 g = 1 scoop ou 3 col. sopa rasas) com água ou 1 copo de leite sem lactose (200 ml)  •  Fruta — 1 unidade (~100 g)", k: 220, p: 27 },
+        { n: "Lanche 2", h: "~18h", d: "Pão integral — 1 fatia (25 g)  •  1 ovo mexido OU frango desfiado (50 g = 2 col. sopa)", k: 200, p: 13 },
+        { n: "Jantar", h: "~20h", d: "Proteína (carne/frango/peixe) — 120 g  •  Legumes à vontade  •  Arroz — 2 col. sopa (50 g) OU meia batata (70 g)", k: 480, p: 36 }
       ]
     }
   };
@@ -403,6 +403,35 @@
     ["Pão de queijo", "1 unidade média", 90, 3],
     ["Pizza", "1 fatia", 285, 12]
   ];
+
+  function fmtNum(n) {
+    n = Math.round(n * 10) / 10;
+    return String(n).replace(".", ",");
+  }
+
+  // Escala a medida caseira pela quantidade: "3 col. sopa (50 g)" ×2 → "6 col. sopa (100 g)"
+  function scaleUnit(unit, q) {
+    var u = unit.replace(/\((\d+(?:[.,]\d+)?)\s*(g|ml)\)/, function (m, n, suf) {
+      return "(" + fmtNum(parseFloat(n.replace(",", ".")) * q) + " " + suf + ")";
+    });
+    if (q === 1) return u;
+    var m = u.match(/^(\d+(?:[.,]\d+)?)\s+(.*)$/);
+    var out;
+    if (m) {
+      var count = parseFloat(m[1].replace(",", ".")) * q;
+      out = fmtNum(count) + " " + m[2];
+      if (count > 1) {
+        out = out.replace(/\bunidade\b/, "unidades").replace(/\bfatia\b/, "fatias")
+                 .replace(/\bconcha\b/, "conchas").replace(/\bxícara\b/, "xícaras")
+                 .replace(/\blata\b/, "latas").replace(/\btaça\b/, "taças")
+                 .replace(/\bdose\b/, "doses").replace(/\bpunhado\b/, "punhados")
+                 .replace(/\bpegador\b/, "pegadores").replace(/\bgomo\b/, "gomos");
+      }
+    } else {
+      out = fmtNum(q) + " × " + u;
+    }
+    return out;
+  }
 
   function norm(s) {
     return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -681,7 +710,7 @@
       tk += f[2] * q; tp += f[3] * q;
       var li = document.createElement("li");
       li.innerHTML =
-        '<div class="cinfo"><div class="cname">' + f[0] + '</div><div class="cunit">' + f[1] + '</div></div>' +
+        '<div class="cinfo"><div class="cname">' + f[0] + '</div><div class="cunit">' + scaleUnit(f[1], q) + '</div></div>' +
         '<span class="ckcal">' + Math.round(f[2] * q) + ' kcal</span>';
       var step = document.createElement("div");
       step.className = "step";
@@ -800,9 +829,9 @@
     var desc = calc.items.map(function (it) {
       var f = FOODS[it[0]];
       tk += f[2] * it[1]; tp += f[3] * it[1];
-      return (it[1] !== 1 ? String(it[1]).replace(".", ",") + "× " : "") + f[0].toLowerCase();
-    }).join(" + ");
-    var meal = { d: desc.charAt(0).toUpperCase() + desc.slice(1), k: Math.round(tk), p: Math.round(tp) };
+      return f[0] + " — " + scaleUnit(f[1], it[1]);
+    }).join("  •  ");
+    var meal = { d: desc, k: Math.round(tk), p: Math.round(tp) };
     var rep = calc.rep || 1;
     for (var r = 0; r < rep; r++) {
       dayDataAt(dayOffset + r).custom[calc.meal] = meal;
