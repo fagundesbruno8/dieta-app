@@ -344,7 +344,7 @@
 (function () {
   var PLANS = {
     ele: {
-      label: "Ele", kcal: 2270, prot: 175, water: 12, start: 113, goal: 105,
+      label: "Ele", kcal: 2260, prot: 165, water: 12, start: 113, goal: 105,
       meals: [
         { n: "Café da manhã", h: "~7h", k: 450, p: 26, items: [
           ["Ovos mexidos", "3 unidades (150 g)"],
@@ -352,52 +352,48 @@
           ["Café puro ou com leite sem lactose", "1 xícara"],
           ["Fruta", "1 unidade (100 g)"]
         ] },
-        { n: "Almoço", h: "~12h", k: 700, p: 55, items: [
-          ["Arroz cozido", "4 col. sopa (100 g)"],
-          ["Feijão", "1 concha (100 g)"],
-          ["Frango ou carne magra grelhada", "180 g cru (140 g pronto)"],
-          ["Salada crua", "à vontade"],
-          ["Azeite", "1 col. sopa (13 ml)"]
+        { n: "Almoço", h: "~12h", k: 620, p: 58, items: [
+          ["Carne em tiras (patinho)", "180 g cru (140 g pronto)"],
+          ["Purê de batata", "250 g (5 col. sopa cheias)"],
+          ["Legumes refogados", "150 g"]
         ] },
-        { n: "Lanche 1", h: "~15h", k: 220, p: 27, items: [
+        { n: "Lanche 1", h: "~15h", k: 325, p: 34, items: [
           ["Whey isolado", "1 dose (30 g)"],
-          ["Água ou leite sem lactose", "200 ml"],
-          ["Fruta", "1 unidade (100 g)"]
+          ["Pão de fatia integral", "2 fatias (50 g)"],
+          ["Ovo mexido", "1 unidade (50 g)"]
         ] },
-        { n: "Lanche 2", h: "~18h", k: 300, p: 22, items: [
-          ["Pão integral", "2 fatias (50 g)"],
-          ["Frango desfiado, atum ou 1 ovo", "50 g"]
+        { n: "Lanche 2", h: "~18h", k: 265, p: 14, items: [
+          ["Pão de fatia integral", "2 fatias (50 g)"],
+          ["Requeijão sem lactose", "1 col. sopa (30 g)"],
+          ["Queijo sem lactose", "1 fatia (20 g)"]
         ] },
-        { n: "Jantar", h: "~20h", k: 600, p: 45, items: [
-          ["Proteína (carne, frango ou peixe)", "150 g"],
-          ["Legumes refogados", "à vontade (150 g+)"],
-          ["Arroz 3 col. sopa OU 1 batata média", "75 g / 140 g"]
+        { n: "Jantar", h: "~20h", k: 600, p: 33, items: [
+          ["Panqueca de carne", "3 unidades (300 g)"],
+          ["Salada crua", "à vontade"]
         ] }
       ]
     },
     ela: {
-      label: "Ela", kcal: 1450, prot: 116, water: 8, start: 68, goal: 60,
+      label: "Ela", kcal: 1460, prot: 111, water: 8, start: 68, goal: 60,
       meals: [
-        { n: "Almoço", h: "~12h", k: 550, p: 40, items: [
-          ["Arroz cozido", "3 col. sopa (75 g)"],
-          ["Feijão", "1 concha (100 g)"],
-          ["Frango ou carne grelhada", "130 g cru (100 g pronto)"],
-          ["Salada crua", "à vontade"],
-          ["Azeite", "1 col. chá (5 ml)"]
+        { n: "Almoço", h: "~12h", k: 510, p: 43, items: [
+          ["Carne em tiras (patinho)", "130 g cru (100 g pronto)"],
+          ["Purê de batata", "250 g (5 col. sopa cheias)"],
+          ["Legumes refogados", "100 g"]
         ] },
-        { n: "Lanche 1", h: "~15h", k: 220, p: 27, items: [
+        { n: "Lanche 1", h: "~15h", k: 290, p: 32, items: [
           ["Whey isolado", "1 dose (30 g)"],
-          ["Água ou leite sem lactose", "200 ml"],
+          ["Leite sem lactose", "1 copo (200 ml)"],
           ["Fruta", "1 unidade (100 g)"]
         ] },
-        { n: "Lanche 2", h: "~18h", k: 200, p: 13, items: [
-          ["Pão integral", "1 fatia (25 g)"],
-          ["1 ovo mexido OU frango desfiado", "50 g"]
+        { n: "Lanche 2", h: "~18h", k: 265, p: 14, items: [
+          ["Pão de fatia integral", "2 fatias (50 g)"],
+          ["Requeijão sem lactose", "1 col. sopa (30 g)"],
+          ["Queijo sem lactose", "1 fatia (20 g)"]
         ] },
-        { n: "Jantar", h: "~20h", k: 480, p: 36, items: [
-          ["Proteína (carne, frango ou peixe)", "120 g"],
-          ["Legumes refogados", "à vontade"],
-          ["Arroz 2 col. sopa OU meia batata", "50 g / 70 g"]
+        { n: "Jantar", h: "~20h", k: 400, p: 22, items: [
+          ["Panqueca de carne", "2 unidades (200 g)"],
+          ["Salada crua", "à vontade"]
         ] }
       ]
     }
@@ -462,7 +458,8 @@
     ["Requeijão sem lactose", "1 col. sopa (30 g)", 55, 3],
     ["Chocolate 70%", "2 quadradinhos (10 g)", 55, 1],
     ["Pão de queijo", "1 unidade média (30 g)", 90, 3],
-    ["Pizza", "1 fatia (125 g)", 285, 12]
+    ["Pizza", "1 fatia (125 g)", 285, 12],
+    ["Panqueca de carne", "1 unidade (100 g)", 200, 11]
   ];
 
   function fmtNum(n) {
