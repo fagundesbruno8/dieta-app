@@ -138,6 +138,61 @@
   .wlist .delta.down { color: var(--accent); }
   .wlist .delta.up { color: var(--warn); }
 
+  .calc { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+  .mealpick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .mealpick button {
+    border: 1px solid var(--line); background: var(--ground); color: var(--ink-soft);
+    border-radius: 99px; padding: 6px 12px; font: inherit; font-size: 0.8rem; cursor: pointer;
+  }
+  .mealpick button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .searchwrap { position: relative; }
+  #foodSearch {
+    width: 100%; font: inherit; font-size: 0.95rem; padding: 11px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--ground); color: var(--ink);
+  }
+  #foodSearch:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .sugg {
+    position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 5;
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 6px 20px rgba(38,48,42,.15); max-height: 220px; overflow-y: auto;
+  }
+  .sugg button {
+    display: flex; justify-content: space-between; gap: 8px; width: 100%; text-align: left;
+    border: 0; background: none; font: inherit; font-size: 0.88rem; padding: 10px 12px; cursor: pointer;
+  }
+  .sugg button + button { border-top: 1px solid var(--line); }
+  .sugg button:hover, .sugg button:focus-visible { background: var(--accent-soft); }
+  .sugg .skcal { color: var(--ink-soft); font-size: 0.78rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .citems { list-style: none; margin: 10px 0 0; padding: 0; }
+  .citems li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .citems .cinfo { flex: 1; min-width: 0; }
+  .citems .cname { font-size: 0.9rem; font-weight: 600; }
+  .citems .cunit { font-size: 0.76rem; color: var(--ink-soft); }
+  .citems .ckcal { font-size: 0.82rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .step { display: flex; align-items: center; gap: 2px; }
+  .step button {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--accent-soft); color: var(--accent); font-size: 1rem; font-weight: 700; cursor: pointer;
+  }
+  .step b { min-width: 30px; text-align: center; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+  .ctotal {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  .ctotal .tk { font-weight: 700; font-size: 1.05rem; color: var(--accent); }
+  .ctotal .tdiff { font-size: 0.8rem; font-weight: 600; }
+  .ctotal .tdiff.over { color: var(--warn); }
+  .ctotal .tdiff.ok { color: var(--accent); }
+  .cactions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .cactions button {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+    font: inherit; font-size: 0.88rem; font-weight: 650; cursor: pointer; background: var(--ground); color: var(--ink-soft);
+  }
+  .cactions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .cnote { font-size: 0.72rem; color: var(--ink-soft); margin-top: 10px; }
+  .custag { font-size: 0.68rem; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+
   .foot { font-size: 0.75rem; color: var(--ink-soft); text-align: center; margin-top: 26px; }
 </style>
 
@@ -179,6 +234,28 @@
 
   <div class="slabel">Refeições de hoje</div>
   <div id="meals"></div>
+
+  <div class="slabel">Montar prato — calculadora</div>
+  <div class="calc">
+    <div class="mealpick" id="mealPick" role="group" aria-label="Para qual refeição"></div>
+    <div class="searchwrap">
+      <input id="foodSearch" type="text" autocomplete="off" enterkeyhint="done"
+             placeholder="Ex.: purê de batata, frango e salada"
+             aria-label="Digite os alimentos do prato">
+      <div class="sugg" id="sugg" hidden></div>
+    </div>
+    <ul class="citems" id="calcItems"></ul>
+    <div class="ctotal" id="calcTotal" hidden>
+      <span class="tk"><span id="tKcal">0</span> kcal · <span id="tProt">0</span> g prot.</span>
+      <span class="tdiff" id="tDiff"></span>
+    </div>
+    <div class="cactions" id="calcActions" hidden>
+      <button id="useMeal" class="primary"></button>
+      <button id="clearCalc">Limpar</button>
+      <button id="restoreMeal" hidden>Restaurar padrão</button>
+    </div>
+    <div class="cnote">Digite vários de uma vez separados por vírgula e toque em OK/Enter, ou escolha nas sugestões. Valores aproximados por porção caseira (tabela TACO).</div>
+  </div>
 
   <div class="slabel">Água</div>
   <div class="water">
@@ -230,6 +307,90 @@
     }
   };
 
+  // [nome, porção caseira, kcal, proteína g] — aproximações da tabela TACO
+  var FOODS = [
+    ["Frango grelhado", "filé médio (100 g)", 160, 32],
+    ["Frango desfiado", "2 col. sopa (50 g)", 80, 15],
+    ["Sobrecoxa assada sem pele", "1 unidade", 120, 17],
+    ["Bife de patinho", "bife médio (100 g)", 220, 36],
+    ["Coxão mole cozido", "porção (100 g)", 195, 32],
+    ["Carne moída refogada", "3 col. sopa (90 g)", 190, 24],
+    ["Lombo de porco assado", "fatia grossa (100 g)", 210, 32],
+    ["Linguiça toscana", "1 gomo (60 g)", 200, 10],
+    ["Peixe grelhado (tilápia)", "filé (100 g)", 110, 22],
+    ["Atum em lata (em água)", "1 lata (120 g)", 120, 28],
+    ["Ovo", "1 unidade", 75, 6.5],
+    ["Whey isolado", "1 dose (30 g)", 110, 25],
+    ["Queijo sem lactose", "1 fatia (20 g)", 70, 5],
+    ["Peito de peru", "1 fatia", 16, 2.5],
+    ["Arroz branco cozido", "1 col. sopa", 32, 0.6],
+    ["Arroz integral cozido", "1 col. sopa", 28, 0.6],
+    ["Feijão cozido", "1 concha (100 g)", 76, 4.8],
+    ["Purê de batata", "porção (100 g)", 100, 2],
+    ["Batata cozida", "1 unidade média", 75, 1.7],
+    ["Batata-doce cozida", "fatia média (80 g)", 61, 1],
+    ["Mandioca (aipim) cozida", "porção (100 g)", 125, 0.6],
+    ["Macarrão cozido", "1 pegador (100 g)", 135, 4],
+    ["Pão francês", "1 unidade", 150, 4],
+    ["Pão integral", "1 fatia", 70, 3],
+    ["Tapioca (goma)", "3 col. sopa (50 g)", 120, 0],
+    ["Cuscuz nordestino", "1 fatia (100 g)", 112, 2],
+    ["Farofa", "1 col. sopa", 60, 0.8],
+    ["Aveia", "2 col. sopa (30 g)", 115, 4],
+    ["Granola", "2 col. sopa (30 g)", 130, 3],
+    ["Salada crua (alface, tomate...)", "prato cheio", 25, 1],
+    ["Legumes refogados", "3 col. sopa (90 g)", 35, 2],
+    ["Azeite", "1 col. sopa", 110, 0],
+    ["Vinagrete", "2 col. sopa", 15, 0],
+    ["Abacate", "meia unidade pequena", 120, 1],
+    ["Castanha de caju", "punhado (30 g)", 170, 5],
+    ["Castanha-do-pará", "3 unidades", 100, 2],
+    ["Pasta de amendoim", "1 col. sopa", 95, 4],
+    ["Banana", "1 unidade", 90, 1],
+    ["Maçã", "1 unidade", 75, 0.4],
+    ["Laranja", "1 unidade", 70, 1],
+    ["Mamão", "1 fatia média", 70, 1],
+    ["Melancia", "1 fatia média", 90, 2],
+    ["Abacaxi", "1 fatia", 50, 0.5],
+    ["Manga", "1 unidade pequena", 130, 1],
+    ["Uva", "cacho pequeno (100 g)", 50, 0.5],
+    ["Morango", "10 unidades", 35, 1],
+    ["Leite sem lactose", "copo (200 ml)", 90, 6],
+    ["Café sem açúcar", "1 xícara", 2, 0],
+    ["Suco de laranja", "copo (250 ml)", 110, 2],
+    ["Refrigerante zero", "1 lata", 0, 0],
+    ["Cerveja", "lata (350 ml)", 150, 1],
+    ["Vinho", "taça (150 ml)", 125, 0],
+    ["Açúcar", "1 col. chá", 20, 0],
+    ["Mel", "1 col. sopa", 65, 0],
+    ["Requeijão sem lactose", "1 col. sopa", 55, 3],
+    ["Chocolate 70%", "2 quadradinhos (10 g)", 55, 1],
+    ["Pão de queijo", "1 unidade média", 90, 3],
+    ["Pizza", "1 fatia", 285, 12]
+  ];
+
+  function norm(s) {
+    return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function searchFoods(q) {
+    q = norm(q.trim());
+    if (q.length < 2) return [];
+    return FOODS.map(function (f, i) { return { i: i, f: f }; })
+      .filter(function (e) { return norm(e.f[0]).indexOf(q) !== -1; })
+      .slice(0, 8);
+  }
+  function bestMatch(part) {
+    part = norm(part.trim());
+    if (part.length < 2) return -1;
+    for (var i = 0; i < FOODS.length; i++) if (norm(FOODS[i][0]).indexOf(part) !== -1) return i;
+    var words = part.split(/\s+/).filter(function (w) { return w.length > 3; });
+    for (var j = 0; j < FOODS.length; j++) {
+      var name = norm(FOODS[j][0]);
+      if (words.some(function (w) { return name.indexOf(w) !== -1; })) return j;
+    }
+    return -1;
+  }
+
   var KEY = "dieta_casal_v1";
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
@@ -259,6 +420,7 @@
     if (!p.days[k]) p.days[k] = { meals: PLANS[db.who].meals.map(function () { return false; }), water: 0 };
     var d = p.days[k];
     while (d.meals.length < PLANS[db.who].meals.length) d.meals.push(false);
+    if (!d.custom) d.custom = {};
     return d;
   }
 
@@ -280,15 +442,17 @@
     mealsEl.innerHTML = "";
     plan.meals.forEach(function (m, i) {
       var done = !!day.meals[i];
-      if (done) { kcal += m.k; prot += m.p; }
+      var cust = day.custom && day.custom[i];
+      var mk = cust ? cust.k : m.k, mp = cust ? cust.p : m.p, md = cust ? cust.d : m.d;
+      if (done) { kcal += mk; prot += mp; }
       var lab = document.createElement("label");
       lab.className = "meal" + (done ? " done" : "");
       lab.innerHTML =
         '<input type="checkbox"' + (done ? " checked" : "") + '>' +
         '<span class="box" aria-hidden="true"></span>' +
-        '<div><div class="mhead"><span class="mname">' + m.n + '</span><span class="mtime">' + m.h + '</span></div>' +
-        '<div class="mdesc">' + m.d + '</div>' +
-        '<div class="mkcal">' + m.k + ' kcal · ' + m.p + ' g proteína</div></div>';
+        '<div><div class="mhead"><span class="mname">' + m.n + (cust ? '<span class="custag">meu prato</span>' : '') + '</span><span class="mtime">' + m.h + '</span></div>' +
+        '<div class="mdesc">' + md + '</div>' +
+        '<div class="mkcal">' + mk + ' kcal · ' + mp + ' g proteína</div></div>';
       lab.querySelector("input").addEventListener("change", function () {
         day.meals[i] = this.checked; save(); render();
       });
@@ -303,8 +467,158 @@
     $("waterL").textContent = (day.water * 0.25).toFixed(2).replace(".", ",").replace(/,?0+$/, "") || "0";
     $("waterGoal").textContent = plan.water;
 
+    renderCalc();
     renderWeights();
   }
+
+  function calcState() {
+    var p = db[db.who];
+    if (!p.calc) p.calc = { meal: 0, items: [] };
+    if (p.calc.meal >= PLANS[db.who].meals.length) p.calc.meal = 0;
+    return p.calc;
+  }
+
+  function renderCalc() {
+    var plan = PLANS[db.who], calc = calcState(), day = dayData();
+    var pick = $("mealPick");
+    pick.innerHTML = "";
+    plan.meals.forEach(function (m, i) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = m.n;
+      b.className = calc.meal === i ? "on" : "";
+      b.addEventListener("click", function () { calc.meal = i; save(); renderCalc(); });
+      pick.appendChild(b);
+    });
+
+    var ul = $("calcItems");
+    ul.innerHTML = "";
+    var tk = 0, tp = 0;
+    calc.items.forEach(function (it, idx) {
+      var f = FOODS[it[0]], q = it[1];
+      tk += f[2] * q; tp += f[3] * q;
+      var li = document.createElement("li");
+      li.innerHTML =
+        '<div class="cinfo"><div class="cname">' + f[0] + '</div><div class="cunit">' + f[1] + '</div></div>' +
+        '<span class="ckcal">' + Math.round(f[2] * q) + ' kcal</span>';
+      var step = document.createElement("div");
+      step.className = "step";
+      var minus = document.createElement("button");
+      minus.type = "button"; minus.textContent = "−"; minus.setAttribute("aria-label", "Diminuir porção");
+      minus.addEventListener("click", function () {
+        it[1] = Math.round((it[1] - (it[1] <= 1 ? 0.5 : 1)) * 10) / 10;
+        if (it[1] <= 0) calc.items.splice(idx, 1);
+        save(); renderCalc();
+      });
+      var qty = document.createElement("b");
+      qty.textContent = String(q).replace(".", ",");
+      var plus = document.createElement("button");
+      plus.type = "button"; plus.textContent = "+"; plus.setAttribute("aria-label", "Aumentar porção");
+      plus.addEventListener("click", function () {
+        it[1] = Math.round((it[1] + (it[1] < 1 ? 0.5 : 1)) * 10) / 10;
+        save(); renderCalc();
+      });
+      step.appendChild(minus); step.appendChild(qty); step.appendChild(plus);
+      li.appendChild(step);
+      ul.appendChild(li);
+    });
+
+    var has = calc.items.length > 0;
+    $("calcTotal").hidden = !has;
+    $("calcActions").hidden = !has && !day.custom[calc.meal];
+    var target = plan.meals[calc.meal].k;
+    if (has) {
+      $("tKcal").textContent = Math.round(tk);
+      $("tProt").textContent = Math.round(tp);
+      var diff = Math.round(tk - target);
+      var dEl = $("tDiff");
+      if (diff > 25) { dEl.textContent = "+" + diff + " kcal acima da meta do " + plan.meals[calc.meal].n.toLowerCase() + " (" + target + ")"; dEl.className = "tdiff over"; }
+      else { dEl.textContent = "dentro da meta do " + plan.meals[calc.meal].n.toLowerCase() + " (" + target + " kcal)"; dEl.className = "tdiff ok"; }
+    }
+    $("useMeal").textContent = "Usar como " + plan.meals[calc.meal].n.toLowerCase() + " de hoje";
+    $("useMeal").hidden = !has;
+    $("clearCalc").hidden = !has;
+    $("restoreMeal").hidden = !day.custom[calc.meal];
+    $("restoreMeal").textContent = "Restaurar " + plan.meals[calc.meal].n.toLowerCase() + " padrão";
+  }
+
+  function addFoodToCalc(foodIdx) {
+    var calc = calcState();
+    var existing = calc.items.find(function (it) { return it[0] === foodIdx; });
+    if (existing) existing[1] += 1; else calc.items.push([foodIdx, 1]);
+    save(); renderCalc();
+  }
+
+  function parseFreeText(text) {
+    var found = 0;
+    text.split(/,|\se\s/).forEach(function (part) {
+      var idx = bestMatch(part);
+      if (idx !== -1) { addFoodToCalc(idx); found++; }
+    });
+    return found;
+  }
+
+  function hideSugg() { $("sugg").hidden = true; $("sugg").innerHTML = ""; }
+
+  $("foodSearch").addEventListener("input", function () {
+    var parts = this.value.split(/,|\se\s/);
+    var last = parts[parts.length - 1];
+    var hits = searchFoods(last);
+    var box = $("sugg");
+    box.innerHTML = "";
+    if (!hits.length) { box.hidden = true; return; }
+    hits.forEach(function (h) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = "<span>" + h.f[0] + " <small>(" + h.f[1] + ")</small></span><span class='skcal'>" + h.f[2] + " kcal</span>";
+      b.addEventListener("click", function () {
+        addFoodToCalc(h.i);
+        var input = $("foodSearch");
+        var ps = input.value.split(/,|\se\s/);
+        ps.pop();
+        input.value = ps.join(", ") ? ps.join(", ") + ", " : "";
+        hideSugg();
+        input.focus();
+      });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  });
+
+  $("foodSearch").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") {
+      ev.preventDefault();
+      if (parseFreeText(this.value) > 0) { this.value = ""; hideSugg(); this.blur(); }
+    }
+  });
+
+  document.addEventListener("click", function (ev) {
+    if (!ev.target.closest(".searchwrap")) hideSugg();
+  });
+
+  $("useMeal").addEventListener("click", function () {
+    var calc = calcState(), day = dayData();
+    if (!calc.items.length) return;
+    var tk = 0, tp = 0;
+    var desc = calc.items.map(function (it) {
+      var f = FOODS[it[0]];
+      tk += f[2] * it[1]; tp += f[3] * it[1];
+      return (it[1] !== 1 ? String(it[1]).replace(".", ",") + "× " : "") + f[0].toLowerCase();
+    }).join(" + ");
+    day.custom[calc.meal] = { d: desc.charAt(0).toUpperCase() + desc.slice(1), k: Math.round(tk), p: Math.round(tp) };
+    calc.items = [];
+    save(); render();
+  });
+
+  $("clearCalc").addEventListener("click", function () {
+    calcState().items = []; save(); renderCalc();
+  });
+
+  $("restoreMeal").addEventListener("click", function () {
+    var day = dayData();
+    delete day.custom[calcState().meal];
+    save(); render();
+  });
 
   function renderWeights() {
     var plan = PLANS[db.who], ws = db[db.who].weights;
