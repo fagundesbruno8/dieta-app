@@ -74,10 +74,11 @@
   }
 
   .meal {
-    display: flex; gap: 12px; align-items: flex-start;
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
-    padding: 13px 14px; margin-bottom: 8px; cursor: pointer;
+    padding: 13px 14px; margin-bottom: 8px;
   }
+  .meal .mtop { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+  .meal .mtop > div { flex: 1; min-width: 0; }
   .meal input { position: absolute; opacity: 0; pointer-events: none; }
   .meal .box {
     flex: 0 0 24px; height: 24px; margin-top: 2px;
@@ -89,14 +90,35 @@
     content: ""; position: absolute; left: 7px; top: 2px; width: 5px; height: 11px;
     border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
   }
-  .meal:focus-within .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .meal .mtop:focus-within .box { outline: 2px solid var(--accent); outline-offset: 2px; }
   .meal .mhead { display: flex; justify-content: space-between; gap: 8px; }
   .meal .mname { font-weight: 650; font-size: 0.95rem; }
   .meal .mtime { font-size: 0.78rem; color: var(--ink-soft); white-space: nowrap; }
-  .meal .mdesc { font-size: 0.84rem; color: var(--ink-soft); margin-top: 2px; }
+  .meal .mdesc { font-size: 0.84rem; color: var(--ink-soft); margin-top: 6px; padding-left: 36px; }
   .meal .mkcal { font-size: 0.78rem; color: var(--accent); font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
   .meal.done .mdesc { color: var(--ink); opacity: .75; }
-  .meal > div { flex: 1; min-width: 0; }
+
+  .ing { list-style: none; margin: 10px 0 0; padding: 0 0 0 36px; }
+  .ing li {
+    display: flex; align-items: center; gap: 9px; padding: 7px 0;
+    border-top: 1px dashed var(--line); font-size: 0.86rem; cursor: pointer;
+  }
+  .ing li:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 6px; }
+  .ing .ibox {
+    flex: 0 0 18px; height: 18px; border: 2px solid var(--line);
+    border-radius: 50%; position: relative;
+  }
+  .ing li.on .ibox { background: var(--accent); border-color: var(--accent); }
+  .ing li.on .ibox::after {
+    content: ""; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+    border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg);
+  }
+  .ing .iname { flex: 1; min-width: 0; }
+  .ing li.on .iname { text-decoration: line-through; opacity: .6; }
+  .ing .iqty {
+    color: var(--accent); font-weight: 650; font-size: 0.8rem;
+    white-space: nowrap; font-variant-numeric: tabular-nums;
+  }
 
   .water {
     background: var(--card); border: 1px solid var(--line); border-radius: 14px;
@@ -324,20 +346,59 @@
     ele: {
       label: "Ele", kcal: 2270, prot: 175, water: 12, start: 113, goal: 105,
       meals: [
-        { n: "Café da manhã", h: "~7h", d: "Ovos mexidos — 3 unidades (150 g)  •  Pão integral — 2 fatias (50 g)  •  Café puro ou com leite sem lactose  •  Fruta — 1 unidade (~100 g)", k: 450, p: 26 },
-        { n: "Almoço", h: "~12h", d: "Arroz — 4 col. sopa (100 g)  •  Feijão — 1 concha (100 g)  •  Frango ou carne magra grelhada — 180 g crus (~140 g pronto)  •  Salada à vontade  •  Azeite — 1 col. sopa (13 ml)", k: 700, p: 55 },
-        { n: "Lanche 1", h: "~15h", d: "Whey isolado — 1 dose (30 g = 1 scoop ou 3 col. sopa rasas) com água ou leite sem lactose  •  Fruta — 1 unidade (~100 g)", k: 220, p: 27 },
-        { n: "Lanche 2", h: "~18h", d: "Pão integral — 2 fatias (50 g)  •  Recheio: frango desfiado (50 g = 2 col. sopa) OU meia lata de atum OU 1 ovo", k: 300, p: 22 },
-        { n: "Jantar", h: "~20h", d: "Proteína (carne/frango/peixe) — 150 g  •  Legumes refogados à vontade  •  Arroz — 3 col. sopa (75 g) OU batata — 1 unidade média (140 g)", k: 600, p: 45 }
+        { n: "Café da manhã", h: "~7h", k: 450, p: 26, items: [
+          ["Ovos mexidos", "3 unidades (150 g)"],
+          ["Pão integral", "2 fatias (50 g)"],
+          ["Café puro ou com leite sem lactose", "1 xícara"],
+          ["Fruta", "1 unidade (100 g)"]
+        ] },
+        { n: "Almoço", h: "~12h", k: 700, p: 55, items: [
+          ["Arroz cozido", "4 col. sopa (100 g)"],
+          ["Feijão", "1 concha (100 g)"],
+          ["Frango ou carne magra grelhada", "180 g cru (140 g pronto)"],
+          ["Salada crua", "à vontade"],
+          ["Azeite", "1 col. sopa (13 ml)"]
+        ] },
+        { n: "Lanche 1", h: "~15h", k: 220, p: 27, items: [
+          ["Whey isolado", "1 dose (30 g)"],
+          ["Água ou leite sem lactose", "200 ml"],
+          ["Fruta", "1 unidade (100 g)"]
+        ] },
+        { n: "Lanche 2", h: "~18h", k: 300, p: 22, items: [
+          ["Pão integral", "2 fatias (50 g)"],
+          ["Frango desfiado, atum ou 1 ovo", "50 g"]
+        ] },
+        { n: "Jantar", h: "~20h", k: 600, p: 45, items: [
+          ["Proteína (carne, frango ou peixe)", "150 g"],
+          ["Legumes refogados", "à vontade (150 g+)"],
+          ["Arroz 3 col. sopa OU 1 batata média", "75 g / 140 g"]
+        ] }
       ]
     },
     ela: {
       label: "Ela", kcal: 1450, prot: 116, water: 8, start: 68, goal: 60,
       meals: [
-        { n: "Almoço", h: "~12h", d: "Arroz — 3 col. sopa (75 g)  •  Feijão — 1 concha (100 g)  •  Frango ou carne grelhada — 130 g crus (~100 g pronto)  •  Salada à vontade  •  Azeite — 1 col. chá (5 ml)", k: 550, p: 40 },
-        { n: "Lanche 1", h: "~15h", d: "Whey isolado — 1 dose (30 g = 1 scoop ou 3 col. sopa rasas) com água ou 1 copo de leite sem lactose (200 ml)  •  Fruta — 1 unidade (~100 g)", k: 220, p: 27 },
-        { n: "Lanche 2", h: "~18h", d: "Pão integral — 1 fatia (25 g)  •  1 ovo mexido OU frango desfiado (50 g = 2 col. sopa)", k: 200, p: 13 },
-        { n: "Jantar", h: "~20h", d: "Proteína (carne/frango/peixe) — 120 g  •  Legumes à vontade  •  Arroz — 2 col. sopa (50 g) OU meia batata (70 g)", k: 480, p: 36 }
+        { n: "Almoço", h: "~12h", k: 550, p: 40, items: [
+          ["Arroz cozido", "3 col. sopa (75 g)"],
+          ["Feijão", "1 concha (100 g)"],
+          ["Frango ou carne grelhada", "130 g cru (100 g pronto)"],
+          ["Salada crua", "à vontade"],
+          ["Azeite", "1 col. chá (5 ml)"]
+        ] },
+        { n: "Lanche 1", h: "~15h", k: 220, p: 27, items: [
+          ["Whey isolado", "1 dose (30 g)"],
+          ["Água ou leite sem lactose", "200 ml"],
+          ["Fruta", "1 unidade (100 g)"]
+        ] },
+        { n: "Lanche 2", h: "~18h", k: 200, p: 13, items: [
+          ["Pão integral", "1 fatia (25 g)"],
+          ["1 ovo mexido OU frango desfiado", "50 g"]
+        ] },
+        { n: "Jantar", h: "~20h", k: 480, p: 36, items: [
+          ["Proteína (carne, frango ou peixe)", "120 g"],
+          ["Legumes refogados", "à vontade"],
+          ["Arroz 2 col. sopa OU meia batata", "50 g / 70 g"]
+        ] }
       ]
     }
   };
@@ -346,7 +407,7 @@
   var FOODS = [
     ["Frango grelhado", "filé médio (100 g)", 160, 32],
     ["Frango desfiado", "2 col. sopa (50 g)", 80, 15],
-    ["Sobrecoxa assada sem pele", "1 unidade", 120, 17],
+    ["Sobrecoxa assada sem pele", "1 unidade (65 g)", 120, 17],
     ["Bife de patinho", "bife médio (100 g)", 220, 36],
     ["Coxão mole cozido", "porção (100 g)", 195, 32],
     ["Carne moída refogada", "3 col. sopa (90 g)", 190, 24],
@@ -354,54 +415,54 @@
     ["Linguiça toscana", "1 gomo (60 g)", 200, 10],
     ["Peixe grelhado (tilápia)", "filé (100 g)", 110, 22],
     ["Atum em lata (em água)", "1 lata (120 g)", 120, 28],
-    ["Ovo", "1 unidade", 75, 6.5],
+    ["Ovo", "1 unidade (50 g)", 75, 6.5],
     ["Whey isolado", "1 dose (30 g)", 110, 25],
     ["Queijo sem lactose", "1 fatia (20 g)", 70, 5],
-    ["Peito de peru", "1 fatia", 16, 2.5],
-    ["Arroz branco cozido", "1 col. sopa", 32, 0.6],
-    ["Arroz integral cozido", "1 col. sopa", 28, 0.6],
+    ["Peito de peru", "1 fatia (15 g)", 16, 2.5],
+    ["Arroz branco cozido", "1 col. sopa (25 g)", 32, 0.6],
+    ["Arroz integral cozido", "1 col. sopa (25 g)", 28, 0.6],
     ["Feijão cozido", "1 concha (100 g)", 76, 4.8],
     ["Purê de batata", "porção (100 g)", 100, 2],
-    ["Batata cozida", "1 unidade média", 75, 1.7],
+    ["Batata cozida", "1 unidade média (140 g)", 75, 1.7],
     ["Batata-doce cozida", "fatia média (80 g)", 61, 1],
     ["Mandioca (aipim) cozida", "porção (100 g)", 125, 0.6],
     ["Macarrão cozido", "1 pegador (100 g)", 135, 4],
-    ["Pão francês", "1 unidade", 150, 4],
-    ["Pão integral", "1 fatia", 70, 3],
+    ["Pão francês", "1 unidade (50 g)", 150, 4],
+    ["Pão integral", "1 fatia (25 g)", 70, 3],
     ["Tapioca (goma)", "3 col. sopa (50 g)", 120, 0],
     ["Cuscuz nordestino", "1 fatia (100 g)", 112, 2],
-    ["Farofa", "1 col. sopa", 60, 0.8],
+    ["Farofa", "1 col. sopa (15 g)", 60, 0.8],
     ["Aveia", "2 col. sopa (30 g)", 115, 4],
     ["Granola", "2 col. sopa (30 g)", 130, 3],
-    ["Salada crua (alface, tomate...)", "prato cheio", 25, 1],
+    ["Salada crua (alface, tomate...)", "prato cheio (100 g)", 25, 1],
     ["Legumes refogados", "3 col. sopa (90 g)", 35, 2],
-    ["Azeite", "1 col. sopa", 110, 0],
-    ["Vinagrete", "2 col. sopa", 15, 0],
-    ["Abacate", "meia unidade pequena", 120, 1],
+    ["Azeite", "1 col. sopa (13 ml)", 110, 0],
+    ["Vinagrete", "2 col. sopa (30 g)", 15, 0],
+    ["Abacate", "meia unidade pequena (100 g)", 120, 1],
     ["Castanha de caju", "punhado (30 g)", 170, 5],
-    ["Castanha-do-pará", "3 unidades", 100, 2],
-    ["Pasta de amendoim", "1 col. sopa", 95, 4],
-    ["Banana", "1 unidade", 90, 1],
-    ["Maçã", "1 unidade", 75, 0.4],
-    ["Laranja", "1 unidade", 70, 1],
-    ["Mamão", "1 fatia média", 70, 1],
-    ["Melancia", "1 fatia média", 90, 2],
-    ["Abacaxi", "1 fatia", 50, 0.5],
-    ["Manga", "1 unidade pequena", 130, 1],
+    ["Castanha-do-pará", "3 unidades (15 g)", 100, 2],
+    ["Pasta de amendoim", "1 col. sopa (20 g)", 95, 4],
+    ["Banana", "1 unidade (90 g)", 90, 1],
+    ["Maçã", "1 unidade (130 g)", 75, 0.4],
+    ["Laranja", "1 unidade (130 g)", 70, 1],
+    ["Mamão", "1 fatia média (150 g)", 70, 1],
+    ["Melancia", "1 fatia média (300 g)", 90, 2],
+    ["Abacaxi", "1 fatia (80 g)", 50, 0.5],
+    ["Manga", "1 unidade pequena (200 g)", 130, 1],
     ["Uva", "cacho pequeno (100 g)", 50, 0.5],
-    ["Morango", "10 unidades", 35, 1],
+    ["Morango", "10 unidades (120 g)", 35, 1],
     ["Leite sem lactose", "copo (200 ml)", 90, 6],
-    ["Café sem açúcar", "1 xícara", 2, 0],
+    ["Café sem açúcar", "1 xícara (50 ml)", 2, 0],
     ["Suco de laranja", "copo (250 ml)", 110, 2],
     ["Refrigerante zero", "1 lata", 0, 0],
     ["Cerveja", "lata (350 ml)", 150, 1],
     ["Vinho", "taça (150 ml)", 125, 0],
-    ["Açúcar", "1 col. chá", 20, 0],
-    ["Mel", "1 col. sopa", 65, 0],
-    ["Requeijão sem lactose", "1 col. sopa", 55, 3],
+    ["Açúcar", "1 col. chá (5 g)", 20, 0],
+    ["Mel", "1 col. sopa (20 g)", 65, 0],
+    ["Requeijão sem lactose", "1 col. sopa (30 g)", 55, 3],
     ["Chocolate 70%", "2 quadradinhos (10 g)", 55, 1],
-    ["Pão de queijo", "1 unidade média", 90, 3],
-    ["Pizza", "1 fatia", 285, 12]
+    ["Pão de queijo", "1 unidade média (30 g)", 90, 3],
+    ["Pizza", "1 fatia (125 g)", 285, 12]
   ];
 
   function fmtNum(n) {
@@ -515,6 +576,33 @@
     }).catch(function () { syncStatus = "err"; renderSync(); });
   }
 
+  // Fusão por pessoa: dias são combinados um a um (união); um mesmo dia
+  // editado nos dois lados é decidido pelo carimbo _u mais recente.
+  // Nunca substitui o pacote inteiro — edições feitas só de um lado sobrevivem.
+  function mergePerson(loc, rem) {
+    var out = {
+      days: {},
+      weights: [],
+      calc: ((rem._ts || 0) > (loc._ts || 0) ? rem.calc : loc.calc) || { meal: 0, items: [] },
+      _ts: Math.max(loc._ts || 0, rem._ts || 0)
+    };
+    var keys = {};
+    Object.keys(loc.days || {}).forEach(function (k) { keys[k] = 1; });
+    Object.keys(rem.days || {}).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (k) {
+      var l = (loc.days || {})[k], r = (rem.days || {})[k];
+      if (l && r) out.days[k] = (r._u || 0) > (l._u || 0) ? r : l;
+      else out.days[k] = l || r;
+    });
+    var wmap = {};
+    (loc.weights || []).forEach(function (e) { wmap[e.d] = e; });
+    (rem.weights || []).forEach(function (e) {
+      if (!wmap[e.d] || (rem._ts || 0) > (loc._ts || 0)) wmap[e.d] = e;
+    });
+    out.weights = Object.keys(wmap).sort().map(function (k) { return wmap[k]; });
+    return out;
+  }
+
   function pullSync(done) {
     var code = syncCode();
     if (!code) return;
@@ -523,23 +611,24 @@
       if (!r.ok) throw new Error("http " + r.status);
       return r.json();
     }).then(function (doc) {
-      var changed = false;
+      var changed = false, needPush = false;
       if (doc && doc.fields) {
         ["ele", "ela"].forEach(function (w) {
           var f = doc.fields[w], t = doc.fields[w + "_ts"];
-          var rts = t ? parseInt(t.integerValue, 10) : 0;
-          var lts = (db[w] && db[w]._ts) || 0;
-          if (f && rts > lts) {
-            try {
-              db[w] = JSON.parse(f.stringValue);
-              db[w]._ts = rts;
-              changed = true;
-            } catch (e) {}
-          }
+          if (!f) return;
+          var rem;
+          try { rem = JSON.parse(f.stringValue); } catch (e) { return; }
+          rem._ts = t ? parseInt(t.integerValue, 10) : 0;
+          var loc = db[w] || { days: {}, weights: [], _ts: 0 };
+          var merged = mergePerson(loc, rem);
+          var mj = JSON.stringify(merged);
+          if (mj !== JSON.stringify(loc)) { db[w] = merged; changed = true; }
+          if (mj !== JSON.stringify(rem)) { db[w] = merged; dirtyPersons[w] = true; needPush = true; }
         });
       }
       syncStatus = "ok:" + Date.now();
       if (changed) { persist(); render(); } else { renderSync(); }
+      if (needPush) { clearTimeout(pushTimer); pushTimer = setTimeout(flushSync, 800); }
       if (done) done(true);
     }).catch(function () {
       syncStatus = "err";
@@ -653,20 +742,48 @@
     plan.meals.forEach(function (m, i) {
       var done = !!day.meals[i];
       var cust = day.custom && day.custom[i];
-      var mk = cust ? cust.k : m.k, mp = cust ? cust.p : m.p, md = cust ? cust.d : m.d;
+      var mk = cust ? cust.k : m.k, mp = cust ? cust.p : m.p;
+      var items = cust ? cust.items : m.items;
       if (done) { kcal += mk; prot += mp; }
-      var lab = document.createElement("label");
-      lab.className = "meal" + (done ? " done" : "");
-      lab.innerHTML =
+      var card = document.createElement("div");
+      card.className = "meal" + (done ? " done" : "");
+      var html =
+        '<label class="mtop">' +
         '<input type="checkbox"' + (done ? " checked" : "") + '>' +
         '<span class="box" aria-hidden="true"></span>' +
         '<div><div class="mhead"><span class="mname">' + m.n + (cust ? '<span class="custag">meu prato</span>' : '') + '</span><span class="mtime">' + m.h + '</span></div>' +
-        '<div class="mdesc">' + md + '</div>' +
-        '<div class="mkcal">' + mk + ' kcal · ' + mp + ' g proteína</div></div>';
-      lab.querySelector("input").addEventListener("change", function () {
-        day.meals[i] = this.checked; save(); render();
+        '<div class="mkcal">' + mk + ' kcal · ' + mp + ' g proteína</div></div></label>';
+      if (items) {
+        var prep = (day.prep && day.prep[i]) || [];
+        html += '<ul class="ing">' + items.map(function (it, j) {
+          return '<li' + (prep[j] ? ' class="on"' : '') + ' data-j="' + j + '" role="checkbox" aria-checked="' + !!prep[j] + '" tabindex="0">' +
+            '<span class="ibox" aria-hidden="true"></span>' +
+            '<span class="iname">' + it[0] + '</span><span class="iqty">' + it[1] + '</span></li>';
+        }).join("") + '</ul>';
+      } else if (cust && cust.d) {
+        html += '<div class="mdesc">' + cust.d + '</div>';
+      }
+      card.innerHTML = html;
+      card.querySelector("input").addEventListener("change", function () {
+        day.meals[i] = this.checked;
+        day._u = Date.now();
+        save(); render();
       });
-      mealsEl.appendChild(lab);
+      function toggleIng(li) {
+        var j = parseInt(li.getAttribute("data-j"), 10);
+        if (!day.prep) day.prep = {};
+        if (!day.prep[i]) day.prep[i] = [];
+        day.prep[i][j] = !day.prep[i][j];
+        day._u = Date.now();
+        save(); render();
+      }
+      Array.prototype.forEach.call(card.querySelectorAll(".ing li"), function (li) {
+        li.addEventListener("click", function () { toggleIng(li); });
+        li.addEventListener("keydown", function (ev) {
+          if (ev.key === " " || ev.key === "Enter") { ev.preventDefault(); toggleIng(li); }
+        });
+      });
+      mealsEl.appendChild(card);
     });
     $("kcalDone").textContent = kcal;
     $("kcalTarget").textContent = plan.kcal;
@@ -826,15 +943,18 @@
     var calc = calcState();
     if (!calc.items.length) return;
     var tk = 0, tp = 0;
-    var desc = calc.items.map(function (it) {
+    var items = calc.items.map(function (it) {
       var f = FOODS[it[0]];
       tk += f[2] * it[1]; tp += f[3] * it[1];
-      return f[0] + " — " + scaleUnit(f[1], it[1]);
-    }).join("  •  ");
-    var meal = { d: desc, k: Math.round(tk), p: Math.round(tp) };
+      return [f[0], scaleUnit(f[1], it[1])];
+    });
+    var meal = { items: items, k: Math.round(tk), p: Math.round(tp) };
     var rep = calc.rep || 1;
     for (var r = 0; r < rep; r++) {
-      dayDataAt(dayOffset + r).custom[calc.meal] = meal;
+      var d2 = dayDataAt(dayOffset + r);
+      d2.custom[calc.meal] = meal;
+      if (d2.prep) delete d2.prep[calc.meal];
+      d2._u = Date.now();
     }
     calc.items = [];
     save(); render();
@@ -847,6 +967,8 @@
   $("restoreMeal").addEventListener("click", function () {
     var day = dayData();
     delete day.custom[calcState().meal];
+    if (day.prep) delete day.prep[calcState().meal];
+    day._u = Date.now();
     save(); render();
   });
 
@@ -916,8 +1038,8 @@
   $("tabEla").addEventListener("click", function () { db.who = "ela"; save(); render(); });
   $("prevDay").addEventListener("click", function () { dayOffset--; render(); });
   $("nextDay").addEventListener("click", function () { if (dayOffset < 14) { dayOffset++; render(); } });
-  $("waterPlus").addEventListener("click", function () { var d = dayData(); d.water++; save(); render(); });
-  $("waterMinus").addEventListener("click", function () { var d = dayData(); d.water = Math.max(0, d.water - 1); save(); render(); });
+  $("waterPlus").addEventListener("click", function () { var d = dayData(); d.water++; d._u = Date.now(); save(); render(); });
+  $("waterMinus").addEventListener("click", function () { var d = dayData(); d.water = Math.max(0, d.water - 1); d._u = Date.now(); save(); render(); });
   $("weighForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var v = parseFloat($("weighInput").value.replace(",", "."));
