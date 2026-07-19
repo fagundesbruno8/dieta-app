@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+<title>Dieta do Casal</title>
+<meta name="description" content="Acompanhamento diário da dieta: refeições, água e pesagem semanal.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<style>
+  :root {
+    --ink: #26302a;
+    --ink-soft: #5d6660;
+    --ground: #faf9f4;
+    --card: #ffffff;
+    --line: #e4e2d9;
+    --accent: #2f7a54;
+    --accent-soft: #e7f1ea;
+    --warn: #b5762a;
+  }
+  body.ela {
+    --accent: #8a4f74;
+    --accent-soft: #f3e9f0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 480px; margin: 0 auto; padding: 16px 16px 48px; }
+
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
+  header h1 { font-size: 1.15rem; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+  header .meta { font-size: 0.78rem; color: var(--ink-soft); }
+
+  .seg {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px;
+    background: #eceae1; border-radius: 12px; padding: 4px; margin-bottom: 16px;
+  }
+  .seg button {
+    border: 0; border-radius: 9px; padding: 10px 0;
+    font: inherit; font-weight: 600; font-size: 0.95rem;
+    background: transparent; color: var(--ink-soft); cursor: pointer;
+  }
+  .seg button.on { background: var(--card); color: var(--accent); box-shadow: 0 1px 3px rgba(38,48,42,.14); }
+  .seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .daynav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .daynav .dlabel { font-weight: 600; font-size: 0.95rem; text-transform: capitalize; }
+  .daynav button {
+    border: 1px solid var(--line); background: var(--card); color: var(--ink);
+    width: 38px; height: 38px; border-radius: 10px; font-size: 1.05rem; cursor: pointer;
+  }
+  .daynav button:disabled { opacity: .35; }
+
+  .summary {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px 16px; margin-bottom: 14px;
+  }
+  .summary .nums { display: flex; justify-content: space-between; align-items: baseline; }
+  .summary .big { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent); }
+  .summary .big small { font-size: 0.85rem; font-weight: 500; color: var(--ink-soft); }
+  .summary .prot { font-size: 0.85rem; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .bar { height: 8px; background: var(--accent-soft); border-radius: 99px; margin-top: 10px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .25s; }
+  @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+
+  .slabel {
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase;
+    color: var(--ink-soft); margin: 20px 2px 8px;
+  }
+
+  .meal {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 13px 14px; margin-bottom: 8px; cursor: pointer;
+  }
+  .meal input { position: absolute; opacity: 0; pointer-events: none; }
+  .meal .box {
+    flex: 0 0 24px; height: 24px; margin-top: 2px;
+    border: 2px solid var(--line); border-radius: 8px; position: relative;
+  }
+  .meal.done { border-color: var(--accent); background: var(--accent-soft); }
+  .meal.done .box { border-color: var(--accent); background: var(--accent); }
+  .meal.done .box::after {
+    content: ""; position: absolute; left: 7px; top: 2px; width: 5px; height: 11px;
+    border: solid #fff; border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
+  }
+  .meal:focus-within .box { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .meal .mhead { display: flex; justify-content: space-between; gap: 8px; }
+  .meal .mname { font-weight: 650; font-size: 0.95rem; }
+  .meal .mtime { font-size: 0.78rem; color: var(--ink-soft); white-space: nowrap; }
+  .meal .mdesc { font-size: 0.84rem; color: var(--ink-soft); margin-top: 2px; }
+  .meal .mkcal { font-size: 0.78rem; color: var(--accent); font-weight: 600; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .meal.done .mdesc { color: var(--ink); opacity: .75; }
+  .meal > div { flex: 1; min-width: 0; }
+
+  .water {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 13px 14px; display: flex; align-items: center; justify-content: space-between;
+  }
+  .water .winfo b { font-variant-numeric: tabular-nums; }
+  .water .wsub { font-size: 0.78rem; color: var(--ink-soft); }
+  .water .wbtns { display: flex; gap: 8px; }
+  .water button {
+    width: 42px; height: 42px; border-radius: 12px; border: 1px solid var(--line);
+    background: var(--accent-soft); color: var(--accent); font-size: 1.3rem; font-weight: 600; cursor: pointer;
+  }
+  .water button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+  .weigh {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px;
+  }
+  .weigh .goalline { font-size: 0.82rem; color: var(--ink-soft); margin-bottom: 10px; }
+  .weigh .goalline b { color: var(--accent); font-variant-numeric: tabular-nums; }
+  .weigh form { display: flex; gap: 8px; margin-bottom: 12px; }
+  .weigh input {
+    flex: 1; min-width: 0; font: inherit; font-size: 1rem; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--ground); color: var(--ink);
+  }
+  .weigh input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .weigh button[type=submit] {
+    border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 650;
+    background: var(--accent); color: #fff; cursor: pointer;
+  }
+  canvas { width: 100%; height: 120px; display: block; }
+  .wlist { margin: 10px 0 0; padding: 0; list-style: none; }
+  .wlist li {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.86rem; padding: 7px 2px; border-top: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+  }
+  .wlist .del { border: 0; background: none; color: var(--ink-soft); font-size: 0.95rem; cursor: pointer; padding: 2px 6px; }
+  .wlist .delta { font-weight: 600; }
+  .wlist .delta.down { color: var(--accent); }
+  .wlist .delta.up { color: var(--warn); }
+
+  .foot { font-size: 0.75rem; color: var(--ink-soft); text-align: center; margin-top: 26px; }
+</style>
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-180.png">
+  <meta name="theme-color" content="#2f7a54">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Dieta">
+</head>
+<body>
+
+
+<div class="wrap">
+  <header>
+    <h1>Dieta do Casal</h1>
+    <span class="meta" id="metaTargets"></span>
+  </header>
+
+  <div class="seg" role="tablist" aria-label="Quem está usando">
+    <button id="tabEle" role="tab">Ele</button>
+    <button id="tabEla" role="tab">Ela</button>
+  </div>
+
+  <div class="daynav">
+    <button id="prevDay" aria-label="Dia anterior">‹</button>
+    <span class="dlabel" id="dayLabel"></span>
+    <button id="nextDay" aria-label="Próximo dia">›</button>
+  </div>
+
+  <div class="summary">
+    <div class="nums">
+      <span class="big"><span id="kcalDone">0</span> <small>/ <span id="kcalTarget"></span> kcal</small></span>
+      <span class="prot"><span id="protDone">0</span> g proteína</span>
+    </div>
+    <div class="bar"><i id="kcalBar" style="width:0%"></i></div>
+  </div>
+
+  <div class="slabel">Refeições de hoje</div>
+  <div id="meals"></div>
+
+  <div class="slabel">Água</div>
+  <div class="water">
+    <div class="winfo">
+      <b><span id="waterCups">0</span> copos</b> (<span id="waterL">0</span> L)
+      <div class="wsub">meta: <span id="waterGoal"></span> copos de 250 ml</div>
+    </div>
+    <div class="wbtns">
+      <button id="waterMinus" aria-label="Tirar um copo">−</button>
+      <button id="waterPlus" aria-label="Adicionar um copo">+</button>
+    </div>
+  </div>
+
+  <div class="slabel">Pesagem semanal</div>
+  <div class="weigh">
+    <div class="goalline">Saída <b id="wStart"></b> → meta <b id="wGoal"></b> · faltam <b id="wLeft"></b></div>
+    <canvas id="chart" height="120" aria-label="Gráfico de evolução do peso"></canvas>
+    <form id="weighForm">
+      <input id="weighInput" type="number" step="0.1" min="30" max="250" inputmode="decimal" placeholder="Peso de hoje (kg)" aria-label="Peso de hoje em quilos">
+      <button type="submit">Registrar</button>
+    </form>
+    <ul class="wlist" id="weighList"></ul>
+  </div>
+
+  <p class="foot">Os dados ficam salvos só neste aparelho. Cada um usa a sua aba no próprio celular.<br>Sem lactose · whey isolado · 1 refeição livre por semana.</p>
+</div>
+
+<script>
+(function () {
+  var PLANS = {
+    ele: {
+      label: "Ele", kcal: 2270, prot: 175, water: 12, start: 113, goal: 105,
+      meals: [
+        { n: "Café da manhã", h: "~7h", d: "3 ovos mexidos + 2 fatias de pão integral + café (puro ou leite sem lactose) + 1 fruta", k: 450, p: 26 },
+        { n: "Almoço", h: "~12h", d: "4 c. sopa de arroz + 1 concha de feijão + 180 g de frango/carne magra + salada à vontade + 1 c. sopa de azeite", k: 700, p: 55 },
+        { n: "Lanche 1", h: "~15h", d: "Whey isolado (30 g) com água ou leite sem lactose + 1 fruta", k: 220, p: 27 },
+        { n: "Lanche 2", h: "~18h", d: "2 fatias de pão integral com frango desfiado, atum ou ovo", k: 300, p: 22 },
+        { n: "Jantar", h: "~20h", d: "150 g de proteína + legumes à vontade + 3 c. sopa de arroz ou 1 batata média", k: 600, p: 45 }
+      ]
+    },
+    ela: {
+      label: "Ela", kcal: 1450, prot: 116, water: 8, start: 68, goal: 60,
+      meals: [
+        { n: "Almoço", h: "~12h", d: "3 c. sopa de arroz + 1 concha de feijão + 130 g de frango/carne grelhada + salada à vontade + fio de azeite", k: 550, p: 40 },
+        { n: "Lanche 1", h: "~15h", d: "Whey isolado (30 g) com água ou leite sem lactose + 1 fruta", k: 220, p: 27 },
+        { n: "Lanche 2", h: "~18h", d: "1 fatia de pão integral + 1 ovo mexido ou pasta de frango", k: 200, p: 13 },
+        { n: "Jantar", h: "~20h", d: "120 g de proteína + legumes à vontade + 2 c. sopa de arroz ou meia batata", k: 480, p: 36 }
+      ]
+    }
+  };
+
+  var KEY = "dieta_casal_v1";
+  function load() {
+    try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
+  }
+  function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+  var db = load();
+  if (!db.who) db.who = "ele";
+  ["ele", "ela"].forEach(function (w) {
+    if (!db[w]) db[w] = { days: {}, weights: [] };
+  });
+
+  var dayOffset = 0;
+  function dateKey(offset) {
+    var d = new Date();
+    d.setDate(d.getDate() + offset);
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  function dayLabel(offset) {
+    if (offset === 0) return "Hoje";
+    if (offset === -1) return "Ontem";
+    var d = new Date();
+    d.setDate(d.getDate() + offset);
+    return d.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
+  }
+  function dayData() {
+    var k = dateKey(dayOffset), p = db[db.who];
+    if (!p.days[k]) p.days[k] = { meals: PLANS[db.who].meals.map(function () { return false; }), water: 0 };
+    var d = p.days[k];
+    while (d.meals.length < PLANS[db.who].meals.length) d.meals.push(false);
+    return d;
+  }
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function render() {
+    var who = db.who, plan = PLANS[who], day = dayData();
+    document.body.className = who === "ela" ? "ela" : "";
+    $("tabEle").className = who === "ele" ? "on" : "";
+    $("tabEla").className = who === "ela" ? "on" : "";
+    $("tabEle").setAttribute("aria-selected", who === "ele");
+    $("tabEla").setAttribute("aria-selected", who === "ela");
+    $("metaTargets").textContent = plan.kcal + " kcal · " + plan.prot + " g prot./dia";
+    $("dayLabel").textContent = dayLabel(dayOffset);
+    $("nextDay").disabled = dayOffset >= 0;
+
+    var kcal = 0, prot = 0;
+    var mealsEl = $("meals");
+    mealsEl.innerHTML = "";
+    plan.meals.forEach(function (m, i) {
+      var done = !!day.meals[i];
+      if (done) { kcal += m.k; prot += m.p; }
+      var lab = document.createElement("label");
+      lab.className = "meal" + (done ? " done" : "");
+      lab.innerHTML =
+        '<input type="checkbox"' + (done ? " checked" : "") + '>' +
+        '<span class="box" aria-hidden="true"></span>' +
+        '<div><div class="mhead"><span class="mname">' + m.n + '</span><span class="mtime">' + m.h + '</span></div>' +
+        '<div class="mdesc">' + m.d + '</div>' +
+        '<div class="mkcal">' + m.k + ' kcal · ' + m.p + ' g proteína</div></div>';
+      lab.querySelector("input").addEventListener("change", function () {
+        day.meals[i] = this.checked; save(); render();
+      });
+      mealsEl.appendChild(lab);
+    });
+    $("kcalDone").textContent = kcal;
+    $("kcalTarget").textContent = plan.kcal;
+    $("protDone").textContent = prot;
+    $("kcalBar").style.width = Math.min(100, Math.round(kcal / plan.kcal * 100)) + "%";
+
+    $("waterCups").textContent = day.water;
+    $("waterL").textContent = (day.water * 0.25).toFixed(2).replace(".", ",").replace(/,?0+$/, "") || "0";
+    $("waterGoal").textContent = plan.water;
+
+    renderWeights();
+  }
+
+  function renderWeights() {
+    var plan = PLANS[db.who], ws = db[db.who].weights;
+    var last = ws.length ? ws[ws.length - 1].w : plan.start;
+    $("wStart").textContent = plan.start.toLocaleString("pt-BR") + " kg";
+    $("wGoal").textContent = plan.goal.toLocaleString("pt-BR") + " kg";
+    $("wLeft").textContent = Math.max(0, last - plan.goal).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " kg";
+
+    var ul = $("weighList");
+    ul.innerHTML = "";
+    ws.slice().reverse().forEach(function (e, ri) {
+      var idx = ws.length - 1 - ri;
+      var prev = idx > 0 ? ws[idx - 1].w : plan.start;
+      var delta = e.w - prev;
+      var li = document.createElement("li");
+      var dstr = new Date(e.d + "T12:00:00").toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" });
+      li.innerHTML = "<span>" + dstr + "</span><span><b>" + e.w.toLocaleString("pt-BR") + " kg</b> " +
+        '<span class="delta ' + (delta <= 0 ? "down" : "up") + '">' + (delta > 0 ? "+" : "") +
+        delta.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "</span></span>";
+      var del = document.createElement("button");
+      del.className = "del"; del.textContent = "✕"; del.setAttribute("aria-label", "Apagar registro");
+      del.addEventListener("click", function () { ws.splice(idx, 1); save(); render(); });
+      li.appendChild(del);
+      ul.appendChild(li);
+    });
+    drawChart();
+  }
+
+  function drawChart() {
+    var plan = PLANS[db.who], ws = db[db.who].weights;
+    var cv = $("chart"), dpr = window.devicePixelRatio || 1;
+    var w = cv.clientWidth, h = 120;
+    cv.width = w * dpr; cv.height = h * dpr;
+    var ctx = cv.getContext("2d");
+    ctx.scale(dpr, dpr);
+    ctx.clearRect(0, 0, w, h);
+    var pts = [{ w: plan.start }].concat(ws);
+    var vals = pts.map(function (p) { return p.w; }).concat([plan.goal]);
+    var mn = Math.min.apply(null, vals) - 0.5, mx = Math.max.apply(null, vals) + 0.5;
+    var X = function (i) { return 14 + i * (w - 28) / Math.max(1, pts.length - 1); };
+    var Y = function (v) { return 12 + (mx - v) / (mx - mn) * (h - 34); };
+    var css = getComputedStyle(document.body);
+    var acc = css.getPropertyValue("--accent").trim();
+    var soft = css.getPropertyValue("--ink-soft").trim();
+    // linha da meta
+    ctx.strokeStyle = soft; ctx.setLineDash([4, 4]); ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(14, Y(plan.goal)); ctx.lineTo(w - 14, Y(plan.goal)); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = soft; ctx.font = "10px -apple-system, sans-serif";
+    ctx.fillText("meta " + plan.goal + " kg", 14, Y(plan.goal) - 5);
+    // linha do peso
+    ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.beginPath();
+    pts.forEach(function (p, i) { i ? ctx.lineTo(X(i), Y(p.w)) : ctx.moveTo(X(i), Y(p.w)); });
+    ctx.stroke();
+    pts.forEach(function (p, i) {
+      ctx.fillStyle = acc; ctx.beginPath();
+      ctx.arc(X(i), Y(p.w), i === pts.length - 1 ? 4 : 2.5, 0, 7); ctx.fill();
+    });
+    var lastP = pts[pts.length - 1];
+    ctx.fillStyle = acc; ctx.font = "bold 11px -apple-system, sans-serif";
+    ctx.fillText(lastP.w.toLocaleString("pt-BR") + " kg", Math.min(X(pts.length - 1) + 6, w - 48), Y(lastP.w) + 4);
+  }
+
+  $("tabEle").addEventListener("click", function () { db.who = "ele"; save(); render(); });
+  $("tabEla").addEventListener("click", function () { db.who = "ela"; save(); render(); });
+  $("prevDay").addEventListener("click", function () { dayOffset--; render(); });
+  $("nextDay").addEventListener("click", function () { if (dayOffset < 0) { dayOffset++; render(); } });
+  $("waterPlus").addEventListener("click", function () { var d = dayData(); d.water++; save(); render(); });
+  $("waterMinus").addEventListener("click", function () { var d = dayData(); d.water = Math.max(0, d.water - 1); save(); render(); });
+  $("weighForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var v = parseFloat($("weighInput").value.replace(",", "."));
+    if (!v || v < 30 || v > 250) return;
+    var k = dateKey(0), ws = db[db.who].weights;
+    var existing = ws.find(function (e) { return e.d === k; });
+    if (existing) existing.w = v; else ws.push({ d: k, w: v });
+    ws.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+    $("weighInput").value = "";
+    save(); render();
+  });
+  window.addEventListener("resize", drawChart);
+
+  render();
+})();
+</script>
+
+<script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js");
+    });
+  }
+</script>
+
+</body>
+</html>
