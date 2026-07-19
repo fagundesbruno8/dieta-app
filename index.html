@@ -190,6 +190,14 @@
     font: inherit; font-size: 0.88rem; font-weight: 650; cursor: pointer; background: var(--ground); color: var(--ink-soft);
   }
   .cactions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .crepeat { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 12px; font-size: 0.82rem; color: var(--ink-soft); }
+  .crepeat #repChips { display: inline-flex; gap: 4px; }
+  .crepeat button {
+    border: 1px solid var(--line); background: var(--ground); color: var(--ink-soft);
+    border-radius: 99px; padding: 5px 11px; font: inherit; font-size: 0.8rem; cursor: pointer;
+    font-variant-numeric: tabular-nums;
+  }
+  .crepeat button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   .cnote { font-size: 0.72rem; color: var(--ink-soft); margin-top: 10px; }
   .custag { font-size: 0.68rem; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
 
@@ -248,6 +256,11 @@
     <div class="ctotal" id="calcTotal" hidden>
       <span class="tk"><span id="tKcal">0</span> kcal · <span id="tProt">0</span> g prot.</span>
       <span class="tdiff" id="tDiff"></span>
+    </div>
+    <div class="crepeat" id="crepeat" hidden>
+      <span>Vale por</span>
+      <span id="repChips" role="group" aria-label="Por quantos dias"></span>
+      <span id="repHint"></span>
     </div>
     <div class="cactions" id="calcActions" hidden>
       <button id="useMeal" class="primary"></button>
@@ -411,18 +424,20 @@
   function dayLabel(offset) {
     if (offset === 0) return "Hoje";
     if (offset === -1) return "Ontem";
+    if (offset === 1) return "Amanhã";
     var d = new Date();
     d.setDate(d.getDate() + offset);
     return d.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" });
   }
-  function dayData() {
-    var k = dateKey(dayOffset), p = db[db.who];
+  function dayDataAt(offset) {
+    var k = dateKey(offset), p = db[db.who];
     if (!p.days[k]) p.days[k] = { meals: PLANS[db.who].meals.map(function () { return false; }), water: 0 };
     var d = p.days[k];
     while (d.meals.length < PLANS[db.who].meals.length) d.meals.push(false);
     if (!d.custom) d.custom = {};
     return d;
   }
+  function dayData() { return dayDataAt(dayOffset); }
 
   var $ = function (id) { return document.getElementById(id); };
 
@@ -435,7 +450,7 @@
     $("tabEla").setAttribute("aria-selected", who === "ela");
     $("metaTargets").textContent = plan.kcal + " kcal · " + plan.prot + " g prot./dia";
     $("dayLabel").textContent = dayLabel(dayOffset);
-    $("nextDay").disabled = dayOffset >= 0;
+    $("nextDay").disabled = dayOffset >= 14;
 
     var kcal = 0, prot = 0;
     var mealsEl = $("meals");
@@ -535,7 +550,22 @@
       if (diff > 25) { dEl.textContent = "+" + diff + " kcal acima da meta do " + plan.meals[calc.meal].n.toLowerCase() + " (" + target + ")"; dEl.className = "tdiff over"; }
       else { dEl.textContent = "dentro da meta do " + plan.meals[calc.meal].n.toLowerCase() + " (" + target + " kcal)"; dEl.className = "tdiff ok"; }
     }
-    $("useMeal").textContent = "Usar como " + plan.meals[calc.meal].n.toLowerCase() + " de hoje";
+    if (!calc.rep) calc.rep = 1;
+    $("crepeat").hidden = !has;
+    var chips = $("repChips");
+    chips.innerHTML = "";
+    [1, 2, 3, 5, 7].forEach(function (n) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n;
+      b.className = calc.rep === n ? "on" : "";
+      b.addEventListener("click", function () { calc.rep = n; save(); renderCalc(); });
+      chips.appendChild(b);
+    });
+    $("repHint").textContent = calc.rep === 1 ? "dia" : "dias (a partir de " + dayLabel(dayOffset).toLowerCase() + ")";
+    var when = dayOffset === 0 ? "de hoje" : "de " + dayLabel(dayOffset).toLowerCase();
+    $("useMeal").textContent = "Usar como " + plan.meals[calc.meal].n.toLowerCase() + " " + when +
+      (calc.rep > 1 ? " + " + (calc.rep - 1) + (calc.rep - 1 === 1 ? " dia" : " dias") : "");
     $("useMeal").hidden = !has;
     $("clearCalc").hidden = !has;
     $("restoreMeal").hidden = !day.custom[calc.meal];
@@ -597,7 +627,7 @@
   });
 
   $("useMeal").addEventListener("click", function () {
-    var calc = calcState(), day = dayData();
+    var calc = calcState();
     if (!calc.items.length) return;
     var tk = 0, tp = 0;
     var desc = calc.items.map(function (it) {
@@ -605,7 +635,11 @@
       tk += f[2] * it[1]; tp += f[3] * it[1];
       return (it[1] !== 1 ? String(it[1]).replace(".", ",") + "× " : "") + f[0].toLowerCase();
     }).join(" + ");
-    day.custom[calc.meal] = { d: desc.charAt(0).toUpperCase() + desc.slice(1), k: Math.round(tk), p: Math.round(tp) };
+    var meal = { d: desc.charAt(0).toUpperCase() + desc.slice(1), k: Math.round(tk), p: Math.round(tp) };
+    var rep = calc.rep || 1;
+    for (var r = 0; r < rep; r++) {
+      dayDataAt(dayOffset + r).custom[calc.meal] = meal;
+    }
     calc.items = [];
     save(); render();
   });
@@ -685,7 +719,7 @@
   $("tabEle").addEventListener("click", function () { db.who = "ele"; save(); render(); });
   $("tabEla").addEventListener("click", function () { db.who = "ela"; save(); render(); });
   $("prevDay").addEventListener("click", function () { dayOffset--; render(); });
-  $("nextDay").addEventListener("click", function () { if (dayOffset < 0) { dayOffset++; render(); } });
+  $("nextDay").addEventListener("click", function () { if (dayOffset < 14) { dayOffset++; render(); } });
   $("waterPlus").addEventListener("click", function () { var d = dayData(); d.water++; save(); render(); });
   $("waterMinus").addEventListener("click", function () { var d = dayData(); d.water = Math.max(0, d.water - 1); save(); render(); });
   $("weighForm").addEventListener("submit", function (ev) {

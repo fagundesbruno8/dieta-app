@@ -1,4 +1,4 @@
-var CACHE = "dieta-v2";
+var CACHE = "dieta-v3";
 var ASSETS = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", function (e) {
