@@ -201,6 +201,25 @@
   .cnote { font-size: 0.72rem; color: var(--ink-soft); margin-top: 10px; }
   .custag { font-size: 0.68rem; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
 
+  .synccode {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 1.35rem; font-weight: 700; letter-spacing: 0.1em; text-align: center;
+    color: var(--accent); background: var(--accent-soft); border-radius: 10px;
+    padding: 12px; margin: 10px 0; user-select: all; -webkit-user-select: all;
+  }
+  .syncstatus { font-size: 0.8rem; color: var(--ink-soft); margin-bottom: 10px; text-align: center; }
+  .syncstatus.err { color: var(--warn); }
+  #joinForm { display: flex; gap: 8px; margin-top: 10px; }
+  #joinCode {
+    flex: 1; min-width: 0; font: inherit; font-size: 0.95rem; padding: 10px 12px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--ground); color: var(--ink);
+    text-transform: uppercase;
+  }
+  #joinForm button {
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px;
+    font: inherit; font-weight: 650; cursor: pointer; background: var(--ground); color: var(--ink-soft);
+  }
+
   .foot { font-size: 0.75rem; color: var(--ink-soft); text-align: center; margin-top: 26px; }
 </style>
 
@@ -293,7 +312,10 @@
     <ul class="wlist" id="weighList"></ul>
   </div>
 
-  <p class="foot">Os dados ficam salvos só neste aparelho. Cada um usa a sua aba no próprio celular.<br>Sem lactose · whey isolado · 1 refeição livre por semana.</p>
+  <div class="slabel">Sincronização entre aparelhos</div>
+  <div class="weigh" id="syncBox"></div>
+
+  <p class="foot">Cada um usa a sua aba no próprio celular.<br>Sem lactose · whey isolado · 1 refeição livre por semana.</p>
 </div>
 
 <script>
@@ -405,15 +427,159 @@
   }
 
   var KEY = "dieta_casal_v1";
+  var SYNC_KEY = "dieta_sync_code";
+  // Config pública do Firebase (a proteção real está nas regras do Firestore:
+  // cada casal só acessa o documento cujo código aleatório conhece)
+  var FB_URL = "https://firestore.googleapis.com/v1/projects/dieta-casal/databases/(default)/documents/couples/";
+  var FB_KEY = "AIzaSyBQtc2c7cVzoTxTzH4fTVP25Bw_yTo3CaY";
+
   function load() {
     try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; }
   }
-  function save() { localStorage.setItem(KEY, JSON.stringify(db)); }
+  function persist() { localStorage.setItem(KEY, JSON.stringify(db)); }
+
   var db = load();
   if (!db.who) db.who = "ele";
   ["ele", "ela"].forEach(function (w) {
     if (!db[w]) db[w] = { days: {}, weights: [] };
+    if (db[w]._ts == null) db[w]._ts = 0;
   });
+
+  var dirtyPersons = {};
+  var pushTimer = null;
+  var syncStatus = "";
+
+  function save() {
+    db[db.who]._ts = Date.now();
+    dirtyPersons[db.who] = true;
+    persist();
+    if (syncCode()) {
+      clearTimeout(pushTimer);
+      pushTimer = setTimeout(flushSync, 1200);
+    }
+  }
+
+  function syncCode() { return localStorage.getItem(SYNC_KEY) || ""; }
+
+  function fbDoc(code) { return FB_URL + encodeURIComponent(code) + "?key=" + FB_KEY; }
+
+  function flushSync() {
+    Object.keys(dirtyPersons).forEach(function (w) {
+      delete dirtyPersons[w];
+      pushSync(w);
+    });
+  }
+
+  function pushSync(who) {
+    var code = syncCode();
+    if (!code) return;
+    var body = { fields: {} };
+    body.fields[who] = { stringValue: JSON.stringify(db[who]) };
+    body.fields[who + "_ts"] = { integerValue: String(db[who]._ts || 0) };
+    fetch(fbDoc(code) + "&updateMask.fieldPaths=" + who + "&updateMask.fieldPaths=" + who + "_ts", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      syncStatus = r.ok ? "ok:" + Date.now() : "err";
+      renderSync();
+    }).catch(function () { syncStatus = "err"; renderSync(); });
+  }
+
+  function pullSync(done) {
+    var code = syncCode();
+    if (!code) return;
+    fetch(fbDoc(code)).then(function (r) {
+      if (r.status === 404) return null;
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (doc) {
+      var changed = false;
+      if (doc && doc.fields) {
+        ["ele", "ela"].forEach(function (w) {
+          var f = doc.fields[w], t = doc.fields[w + "_ts"];
+          var rts = t ? parseInt(t.integerValue, 10) : 0;
+          var lts = (db[w] && db[w]._ts) || 0;
+          if (f && rts > lts) {
+            try {
+              db[w] = JSON.parse(f.stringValue);
+              db[w]._ts = rts;
+              changed = true;
+            } catch (e) {}
+          }
+        });
+      }
+      syncStatus = "ok:" + Date.now();
+      if (changed) { persist(); render(); } else { renderSync(); }
+      if (done) done(true);
+    }).catch(function () {
+      syncStatus = "err";
+      renderSync();
+      if (done) done(false);
+    });
+  }
+
+  function genCode() {
+    var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    var a = new Uint32Array(10), s = "";
+    crypto.getRandomValues(a);
+    for (var i = 0; i < 10; i++) s += chars[a[i] % chars.length];
+    return s.slice(0, 5) + "-" + s.slice(5);
+  }
+
+  function renderSync() {
+    var box = $("syncBox");
+    if (!box) return;
+    var code = syncCode();
+    if (!code) {
+      box.innerHTML =
+        '<div class="goalline">Para os registros aparecerem em todos os aparelhos: crie um código em UM aparelho e conecte os outros com o mesmo código.</div>' +
+        '<div class="cactions" style="margin-top:0"><button id="mkCode" class="primary">Criar código do casal</button></div>' +
+        '<form id="joinForm"><input id="joinCode" type="text" placeholder="Já tenho um código" autocomplete="off" autocapitalize="characters" aria-label="Código do casal"><button type="submit">Conectar</button></form>';
+      $("mkCode").addEventListener("click", function () {
+        var c = genCode();
+        localStorage.setItem(SYNC_KEY, c);
+        db.ele._ts = db.ele._ts || Date.now();
+        db.ela._ts = db.ela._ts || Date.now();
+        persist();
+        pushSync("ele"); pushSync("ela");
+        renderSync();
+      });
+      $("joinForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var c = $("joinCode").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (c.length !== 10) { $("joinCode").value = ""; $("joinCode").placeholder = "Código inválido — confira"; return; }
+        c = c.slice(0, 5) + "-" + c.slice(5);
+        localStorage.setItem(SYNC_KEY, c);
+        pullSync(function () { pushSync("ele"); pushSync("ela"); });
+        renderSync();
+      });
+    } else {
+      var st = "", cls = "";
+      if (syncStatus.indexOf("ok:") === 0) {
+        var when = new Date(parseInt(syncStatus.slice(3), 10));
+        st = "Sincronizado às " + when.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+      } else if (syncStatus === "err") {
+        st = "Sem conexão — os dados continuam salvos aqui e sincronizam quando a internet voltar";
+        cls = " err";
+      } else {
+        st = "Conectado — sincroniza ao salvar e ao abrir o app";
+      }
+      box.innerHTML =
+        '<div class="goalline">Código do casal — digite o MESMO no outro aparelho:</div>' +
+        '<div class="synccode">' + code + '</div>' +
+        '<div class="syncstatus' + cls + '">' + st + '</div>' +
+        '<div class="cactions" style="margin-top:0"><button id="copyCode">Copiar código</button><button id="unSync">Desconectar</button></div>';
+      $("copyCode").addEventListener("click", function () {
+        if (navigator.clipboard) navigator.clipboard.writeText(code);
+        this.textContent = "Copiado!";
+      });
+      $("unSync").addEventListener("click", function () {
+        localStorage.removeItem(SYNC_KEY);
+        renderSync();
+      });
+    }
+  }
 
   var dayOffset = 0;
   function dateKey(offset) {
@@ -484,6 +650,7 @@
 
     renderCalc();
     renderWeights();
+    renderSync();
   }
 
   function calcState() {
@@ -735,7 +902,15 @@
   });
   window.addEventListener("resize", drawChart);
 
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && syncCode()) pullSync();
+  });
+  setInterval(function () {
+    if (!document.hidden && syncCode()) pullSync();
+  }, 45000);
+
   render();
+  if (syncCode()) pullSync();
 })();
 </script>
 
