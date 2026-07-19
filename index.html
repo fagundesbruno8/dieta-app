@@ -221,7 +221,11 @@
   }
   .crepeat button.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   .cnote { font-size: 0.72rem; color: var(--ink-soft); margin-top: 10px; }
-  .custag { font-size: 0.68rem; font-weight: 700; color: var(--accent); border: 1px solid var(--accent); border-radius: 99px; padding: 1px 7px; margin-left: 6px; vertical-align: 1px; }
+  .custag {
+    font: inherit; font-size: 0.68rem; font-weight: 700; color: var(--accent);
+    background: none; border: 1px solid var(--accent); border-radius: 99px;
+    padding: 1px 7px; margin-left: 6px; vertical-align: 1px; cursor: pointer;
+  }
 
   .synccode {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -745,7 +749,7 @@
         '<label class="mtop">' +
         '<input type="checkbox"' + (done ? " checked" : "") + '>' +
         '<span class="box" aria-hidden="true"></span>' +
-        '<div><div class="mhead"><span class="mname">' + m.n + (cust ? '<span class="custag">meu prato</span>' : '') + '</span><span class="mtime">' + m.h + '</span></div>' +
+        '<div><div class="mhead"><span class="mname">' + m.n + (cust ? '<button type="button" class="custag" title="Voltar ao cardápio padrão">meu prato ✕</button>' : '') + '</span><span class="mtime">' + m.h + '</span></div>' +
         '<div class="mkcal">' + mk + ' kcal · ' + mp + ' g proteína</div></div></label>';
       if (items) {
         var prep = (day.prep && day.prep[i]) || [];
@@ -763,6 +767,18 @@
         day._u = Date.now();
         save(); render();
       });
+      var tag = card.querySelector(".custag");
+      if (tag) {
+        tag.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          if (!confirm("Tirar o prato personalizado e voltar ao cardápio padrão de " + m.n + " neste dia?")) return;
+          delete day.custom[i];
+          if (day.prep) delete day.prep[i];
+          day._u = Date.now();
+          save(); render();
+        });
+      }
       function toggleIng(li) {
         var j = parseInt(li.getAttribute("data-j"), 10);
         if (!day.prep) day.prep = {};
